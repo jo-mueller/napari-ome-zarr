@@ -69,22 +69,35 @@ class ConnectionForm(Container):
         # S3 stores need to be passed as s3:// to zarr.open_group,
         # otherwise zarr will not recognize it as an S3 store.
         url, access_key, secret_key = connection
-        u = urlsplit(url)
-        bucket, _, key_path = u.path.strip("/").partition("/")
-        if access_key:
-            storage_options = {
-                "key": access_key,
-                "secret": secret_key,
-                "client_kwargs": {"endpoint_url": f"{u.scheme}://{u.netloc}"},
-            }
+
+        if url.startswith("http://") or url.startswith("https://"):
+
+            u = urlsplit(url)
+            bucket, _, key_path = u.path.strip("/").partition("/")
+            if access_key:
+                storage_options = {
+                    "key": access_key,
+                    "secret": secret_key,
+                    "client_kwargs": {"endpoint_url": f"{u.scheme}://{u.netloc}"},
+                }
+                url = f"s3://{bucket}/{key_path}"
+            else:
+                storage_options = None
+            
+        elif url.startswith("s3://"):
+            u = urlsplit(url)
+            bucket, _, key_path = u.path.strip("/").partition("/")
+            if access_key:
+                storage_options = {
+                    "key": access_key,
+                    "secret": secret_key,
+                    "client_kwargs": {"endpoint_url": f"{u.scheme}://{u.netloc}"},
+                }
+            url = f"s3://{bucket}/{key_path}"
+            if not access_key:
+                storage_options = None
         else:
-            # ponytail: no keys given -> assume a public bucket, add a login
-            # prompt on AccessDenied if private-but-keyless turns out common
-            storage_options = {
-                "anon": True,
-                "client_kwargs": {"endpoint_url": f"{u.scheme}://{u.netloc}"},
-            }
-        url = f"s3://{bucket}/{key_path}"
+            storage_options = None
         self.status_changed.emit("Connecting...")
         group = zarr.open_group(
             url,
