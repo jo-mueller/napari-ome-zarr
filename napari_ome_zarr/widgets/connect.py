@@ -91,6 +91,8 @@ class ConnectionForm(Container):
                 if access_key
                 else {"anon": True}
             )
+        else:
+            storage_options = None
         self.status_changed.emit("Connecting...")
         group = zarr.open_group(
             url,
