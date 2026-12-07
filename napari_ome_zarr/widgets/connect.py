@@ -70,34 +70,27 @@ class ConnectionForm(Container):
         # otherwise zarr will not recognize it as an S3 store.
         url, access_key, secret_key = connection
 
-        if url.startswith("http://") or url.startswith("https://"):
-
+        if url.startswith(("http://", "https://")):
             u = urlsplit(url)
             bucket, _, key_path = u.path.strip("/").partition("/")
+
+            storage_options = {
+                "anon": not access_key,
+                "client_kwargs": {"endpoint_url": f"{u.scheme}://{u.netloc}"},
+            }
             if access_key:
-                storage_options = {
-                    "key": access_key,
-                    "secret": secret_key,
-                    "client_kwargs": {"endpoint_url": f"{u.scheme}://{u.netloc}"},
-                }
-                url = f"s3://{bucket}/{key_path}"
-            else:
-                storage_options = None
+                storage_options.update({"key": access_key, "secret": secret_key})
+
+            url = f"s3://{bucket}/{key_path}"
             
         elif url.startswith("s3://"):
             u = urlsplit(url)
-            bucket, _, key_path = u.path.strip("/").partition("/")
-            if access_key:
-                storage_options = {
-                    "key": access_key,
-                    "secret": secret_key,
-                    "client_kwargs": {"endpoint_url": f"{u.scheme}://{u.netloc}"},
-                }
-            url = f"s3://{bucket}/{key_path}"
-            if not access_key:
-                storage_options = None
-        else:
-            storage_options = None
+            url = f"s3://{u.netloc}/{u.path.strip('/')}"
+            storage_options = (
+                {"key": access_key, "secret": secret_key}
+                if access_key
+                else {"anon": True}
+            )
         self.status_changed.emit("Connecting...")
         group = zarr.open_group(
             url,
