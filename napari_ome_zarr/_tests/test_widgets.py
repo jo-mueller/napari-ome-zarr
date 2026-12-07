@@ -16,10 +16,14 @@ def test_connection_is_cached_and_rewrites_to_s3_url(monkeypatch):
     """
     calls = []
 
+    # sentinel object to be returned by the patched open_group function
+    sentinel = object()
+
+    # create a fake form object to be returned by the patched open_group function
     monkeypatch.setattr(
         connect.zarr,
         "open_group",
-        lambda *args, **kwargs: calls.append((args, kwargs)) or object(),
+        lambda *args, **kwargs: calls.append((args, kwargs)) or sentinel,
     )
 
     form = connect.ConnectionForm()
@@ -27,7 +31,7 @@ def test_connection_is_cached_and_rewrites_to_s3_url(monkeypatch):
     form.access_key.value = "access"
     form.secret_key.value = "secret"
 
-    assert form.connect() is object()
+    assert form.connect() is sentinel
     assert calls == [
         (
             ("s3://bucket/image.ome.zarr",),
