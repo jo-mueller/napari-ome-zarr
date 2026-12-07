@@ -1,6 +1,7 @@
 from napari_ome_zarr.widgets import connect
 
 import tempfile
+import pytest
 from pathlib import Path
 
 import zarr
@@ -98,3 +99,65 @@ def test_tree_lazy_loads_children_on_expand(tmpdir):
     sub_item.treeWidget().clearSelection()
     leaf_item.setSelected(True)
     assert leaf_item.data(0, Qt.ItemDataRole.UserRole) is not None
+
+
+def test_loading_local(tmpdir, make_napari_viewer):
+    """
+    Test loading a local OME-Zarr store.
+    """
+    from ome_zarr.data import coins
+    from napari_ome_zarr.widgets import OMEZarrBrowser
+
+    # create dummy data
+    image, labels = coins()
+    image.labels = {"labels": labels}
+    path = tmpdir / "image_coins.ome.zarr"
+    image.to_ome_zarr(str(path))
+
+    # create viewer
+    viewer = make_napari_viewer()
+    browser = OMEZarrBrowser()
+
+    # set the URL in the connection form and connect to the OME-Zarr store
+    browser._connection_form.url.value = str(path)
+    group = browser._connection_form.connect()
+    browser._on_opened(group)
+    assert isinstance(group, zarr.Group)
+
+    # check that the tree has been populated with the top-level group
+    tree = browser._tree
+    root_item = tree.topLevelItem(0)
+    assert root_item.text(0) == "🖼️ / (Multiscales)"
+
+    # select root node
+    browser._tree.setCurrentItem(root_item)
+
+    # the last widget in the browser is the respective layer type widget
+    assert browser._node_widget is not None
+    browser._node_widget.load()
+    assert len(viewer.layers) == 2
+
+
+@pytest.mark.parametrize("url", ["https://livingobjects.ebi.ac.uk/idr/zarr/v0.5/idr0062A/6001240_labels.zarr"])
+def test_loading_remote(make_napari_viewer, url):
+    """
+    Test loading a remote OME-Zarr store.
+    """
+    from napari_ome_zarr.widgets import OMEZarrBrowser
+
+    viewer = make_napari_viewer()
+    browser = OMEZarrBrowser()
+
+    browser._connection_form.url.value = url
+    group = browser._connection_form.connect()
+    browser._on_opened(group)
+    assert isinstance(group, zarr.Group)
+
+    tree = browser._tree
+    root_item = tree.topLevelItem(0)
+    assert root_item.text(0) == "🖼️ / (Multiscales)"
+
+    browser._tree.setCurrentItem(root_item)
+    assert browser._node_widget is not None
+    browser._node_widget.load()
+    assert len(viewer.layers) > 0
