@@ -32,7 +32,7 @@ class MultiscalesWidget(Container):
         self._load_button.clicked.connect(self.load)
         self.append(self._load_button)
 
-        self._cs_dropdown = ComboBox(
+        self._coordinate_system_dropdown = ComboBox(
             choices=cs_names,
             value=ms.metadata.intrinsic_coordinate_system.name,
             label="Coordinate System",
@@ -40,9 +40,9 @@ class MultiscalesWidget(Container):
 
         # we show the coordinate system dropdown only if there 
         # are multiple coordinate systems available
-        self._cs_dropdown.visible = len(cs_names) > 1
-        self._cs_dropdown.changed.connect(self._on_cs_changed)
-        self.append(self._cs_dropdown)
+        self._coordinate_system_dropdown.visible = len(cs_names) > 1
+        self._coordinate_system_dropdown.changed.connect(self._on_cs_changed)
+        self.append(self._coordinate_system_dropdown)
 
     def load(self) -> None:
         self._load_button.enabled = False
@@ -50,7 +50,7 @@ class MultiscalesWidget(Container):
         self.status_changed.emit("Loading...")
         try:
             for data, props, layer_type in Multiscales(self._group).to_layer_data(
-                target_coordinate_system=self._cs_dropdown.value
+                target_coordinate_system=self._coordinate_system_dropdown.value
             ):
                 layer = getattr(self._viewer, f"add_{layer_type}")(
                     data, **props
@@ -97,16 +97,16 @@ class SceneWidget(Container):
         scene = OMEZarrScene.from_ome_zarr(group)
         coordinate_systems = scene.get_coordinate_system().keys()
 
-        self._cs_dropdown = ComboBox(
+        self._coordinate_system_dropdown = ComboBox(
             choices=[f"{path}: {name}" for (path, name) in coordinate_systems],
             value=f"{list(coordinate_systems)[0][0]}: {list(coordinate_systems)[0][1]}",
             label="Coordinate System",
         )
-        self._cs_dropdown.changed.connect(self._on_cs_changed)
+        self._coordinate_system_dropdown.changed.connect(self._on_cs_changed)
         self._load_button = PushButton(text="Load")
         self._load_button.clicked.connect(self.load)
 
-        self.append(self._cs_dropdown)
+        self.append(self._coordinate_system_dropdown)
         self.append(self._load_button)
 
     def load(self) -> None:
@@ -114,7 +114,7 @@ class SceneWidget(Container):
         self._managed_layers.clear()
         self.status_changed.emit("Loading...")
         try:
-            target_cs = tuple(self._cs_dropdown.value.split(": "))
+            target_cs = tuple(self._coordinate_system_dropdown.value.split(": "))
             for data, props, layer_type in Scene(self._group).to_layer_data(
                 target_coordinate_system=target_cs
             ):
@@ -134,7 +134,7 @@ class SceneWidget(Container):
 
     def _on_cs_changed(self) -> None:
 
-        target_cs = tuple(self._cs_dropdown.value.split(": "))
+        target_cs = tuple(self._coordinate_system_dropdown.value.split(": "))
         if not self._managed_layers:
             return
         new_by_name = {
