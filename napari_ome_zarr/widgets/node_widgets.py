@@ -58,10 +58,11 @@ class MultiscalesWidget(Container):
             for data, props, layer_type in Multiscales(self._group).to_layer_data(
                 target_coordinate_system=self._coordinate_system_dropdown.value
             ):
-                layer = getattr(self._viewer, f"add_{layer_type}")(
-                    data, **props
-                )
-                self._managed_layers.append(layer)
+                # find correct importer function for the layer type
+                add_layer = getattr(self._viewer, f"add_{layer_type}")
+                add_layer(data, **props)
+
+                self._managed_layers = list(self._viewer.layers)
             self.status_changed.emit(
                 f"Loaded {len(self._managed_layers)} layer(s)"
             )
@@ -124,10 +125,9 @@ class SceneWidget(Container):
             for data, props, layer_type in Scene(self._group).to_layer_data(
                 target_coordinate_system=target_cs
             ):
-                layer = getattr(self._viewer, f"add_{layer_type}")(
-                    data, **props
-                )
-                self._managed_layers.append(layer)
+                add_layer = getattr(self._viewer, f"add_{layer_type}")
+                add_layer(data, **props)
+                self._managed_layers = list(self._viewer.layers)
             self.status_changed.emit(
                 f"Loaded {len(self._managed_layers)} layer(s)"
             )
