@@ -47,7 +47,10 @@ def test_connection_is_cached_and_rewrites_to_s3_url(monkeypatch):
         )
     ]
 
-    form.secret_key.value = "new-secret"
+    assert form.secret_key.value == ""
+    assert form.connect() is sentinel and len(calls) == 1  # cached, no secret needed
+
+    form.access_key.value = "other"
     assert form._tested_group is None
 
 

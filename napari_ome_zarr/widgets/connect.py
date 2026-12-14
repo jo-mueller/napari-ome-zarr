@@ -24,12 +24,11 @@ class ConnectionForm(Container):
     def __init__(self):
         super().__init__()
         self._tested_group: zarr.Group | None = None
-        self._tested_connection: tuple[str, str, str] | None = None
 
         self.url = LineEdit(label="URL/Path")
         self.access_key = LineEdit(label="Access key (optional)")
         self.secret_key = Password(label="Secret key (optional)")
-        for field in (self.url, self.access_key, self.secret_key):
+        for field in (self.url, self.access_key):
             field.changed.connect(self._clear_connection_cache)
 
         test_button = PushButton(text="Test connection")
@@ -43,32 +42,29 @@ class ConnectionForm(Container):
         self.append(Container(widgets=[test_button, open_button], layout="horizontal"))
 
     def _clear_connection_cache(self) -> None:
-        """Drop the in-memory connection after credentials or URL change."""
+        """Drop the in-memory connection after the URL or access key change."""
         self._tested_group = None
-        self._tested_connection = None
 
-    def _connection_values(self) -> tuple[str, str, str]:
+    def connect(self) -> zarr.Group:
+        """
+        Return the cached group, or open the current form values.
+
+        The secret key is cleared from the form after a successful connection,
+        so an empty secret reuses the cached group.
+        """
         url = self.url.value.strip()
         access_key = self.access_key.value.strip()
         secret_key = self.secret_key.value
         if not url:
             raise ValueError("Enter a URL or path.")
+        if self._tested_group is not None and not secret_key:
+            return self._tested_group
         if bool(access_key) != bool(secret_key):
             raise ValueError("Provide both access and secret keys, or leave both empty.")
-        return url, access_key, secret_key
-
-    def connect(self) -> zarr.Group:
-        """
-        Return a tested group, or open and cache the current form values.
-        """
-        connection = self._connection_values()
-        if self._tested_group is not None and connection == self._tested_connection:
-            return self._tested_group
 
         # Parse the URL and extract the S3 bucket and key path.
         # S3 stores need to be passed as s3:// to zarr.open_group,
         # otherwise zarr will not recognize it as an S3 store.
-        url, access_key, secret_key = connection
 
         if url.startswith(("http://", "https://")):
             u = urlsplit(url)
@@ -99,8 +95,9 @@ class ConnectionForm(Container):
             mode="r",
             storage_options=storage_options,
             )
+        # ponytail: fsspec still holds the secret inside the store; this only clears the UI copy
+        self.secret_key.value = ""
         self._tested_group = group
-        self._tested_connection = connection
         return group
 
     def _on_test_clicked(self) -> None:
