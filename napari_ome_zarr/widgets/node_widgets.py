@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TYPE_CHECKING
+if TYPE_CHECKING:
+    import napari
+    from napari.layers import Layer
 
+if TYPE_CHECKING:
+    import napari
 import zarr
 from magicgui.widgets import ComboBox, Container, PushButton
 from ome_zarr import OMEZarrMultiscale, OMEZarrScene
@@ -12,10 +17,11 @@ from psygnal import Signal
 from ..ome_zarr_reader import Multiscales, Scene
 
 
+
 class MultiscalesWidget(Container):
     status_changed = Signal(str)
 
-    def __init__(self, viewer: Any, group: zarr.Group):
+    def __init__(self, viewer: napari.Viewer, group: zarr.Group):
         super().__init__()
         self.native.setObjectName("multiscalesWidget")
         self.native.setStyleSheet(
@@ -23,7 +29,7 @@ class MultiscalesWidget(Container):
         )
         self._viewer = viewer
         self._group = group
-        self._managed_layers: list[Any] = []
+        self._managed_layers: list[Layer] = []
 
         ms = OMEZarrMultiscale.from_ome_zarr(group)
         cs_names = [cs.name for cs in ms.metadata.coordinateSystems]
@@ -84,7 +90,7 @@ class MultiscalesWidget(Container):
 class SceneWidget(Container):
     status_changed = Signal(str)
 
-    def __init__(self, viewer: Any, group: zarr.Group):
+    def __init__(self, viewer: napari.Viewer, group: zarr.Group):
         super().__init__()
         self.native.setObjectName("sceneWidget")
         self.native.setStyleSheet(
@@ -92,7 +98,7 @@ class SceneWidget(Container):
         )
         self._viewer = viewer
         self._group = group
-        self._managed_layers: list[Any] = []
+        self._managed_layers: list[Layer] = []
 
         scene = OMEZarrScene.from_ome_zarr(group)
         coordinate_systems = scene.get_coordinate_system().keys()
