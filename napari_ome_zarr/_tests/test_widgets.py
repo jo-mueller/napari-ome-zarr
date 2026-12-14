@@ -28,6 +28,7 @@ def test_connection_is_cached_and_rewrites_to_s3_url(monkeypatch):
     )
 
     form = connect.ConnectionForm()
+    form._connect_mode.value = "s3"
     form.url.value = "https://radosgw.example.org/bucket/image.ome.zarr"
     form.access_key.value = "access"
     form.secret_key.value = "secret"
@@ -39,6 +40,7 @@ def test_connection_is_cached_and_rewrites_to_s3_url(monkeypatch):
             {
                 "mode": "r",
                 "storage_options": {
+                    "anon": False,
                     "key": "access",
                     "secret": "secret",
                     "client_kwargs": {"endpoint_url": "https://radosgw.example.org"},
@@ -52,6 +54,35 @@ def test_connection_is_cached_and_rewrites_to_s3_url(monkeypatch):
 
     form.access_key.value = "other"
     assert form._tested_group is None
+
+
+def test_profile_connection_and_region(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        connect.zarr,
+        "open_group",
+        lambda *args, **kwargs: calls.append((args, kwargs)) or object(),
+    )
+
+    form = connect.ConnectionForm()
+    form.url.value = "s3://bucket/image.ome.zarr"
+    form._connect_mode.value = "AWS profile"
+    form.profile.choices = ["test-profile"]
+    form.profile.value = "test-profile"
+    form.region.value = "eu-west-1"
+    form._on_auth_method_changed()
+
+    form.connect()
+
+    assert calls == [
+        (
+            ("s3://bucket/image.ome.zarr",),
+            {
+                "mode": "r",
+                "storage_options": {"profile": "test-profile", "anon": False},
+            },
+        )
+    ]
 
 
 def test_tree_lazy_loads_children_on_expand(tmpdir):

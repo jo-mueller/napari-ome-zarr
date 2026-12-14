@@ -26,6 +26,8 @@ dependencies = [
     "aiohttp",
     "ome-zarr>=0.20.1",
     "transformnd",
+    "superqt",
+    "botocore",
 ]
 
 [dependency-groups]
