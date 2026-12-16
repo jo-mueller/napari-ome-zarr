@@ -144,7 +144,7 @@ def _resolve_target_affine(
                 tf, source_cs=intrinsic_cs, target_cs=target_cs
             )
             # wrapping in a TransformSequence gives us .simplify() whether tnd_tf is one already or not
-            matrix = tnd.TransformSequence([tnd_tf]).simplify().to_affine().matrix
+            matrix = tnd.TransformSequence([tnd_tf.transform]).simplify().to_affine().matrix
             return _strip_channel_from_affine(matrix, input_ch_idx, output_ch_idx)
         if (
             tf.output.name == intrinsic_cs.name
@@ -153,7 +153,7 @@ def _resolve_target_affine(
             tnd_tf = ozmp_tf_to_tnd_spaced(
                 tf, source_cs=target_cs, target_cs=intrinsic_cs
             )
-            inverse = tnd_tf.invert()
+            inverse = tnd_tf.transform.invert()
             if inverse is None:
                 raise ValueError(
                     f"Transform {tf} to '{target_coordinate_system}' is not invertible."
